@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 from zoneinfo import ZoneInfo
+import re
 
 TZ = ZoneInfo("Asia/Tashkent")
 
@@ -31,10 +32,11 @@ def business_date_of(ts: dt.datetime) -> dt.date:
 
     return shifted.date()
 
-
 def parse_decimal(text: str) -> Decimal:
-    """'12500' -> 12500, '0,848' -> 0.848, '-2' -> -2. Anything else -> ValueError."""
-    raise NotImplementedError
+    if not re.fullmatch(r"-?[0-9]+([.,][0-9]+)?", text):
+        raise ValueError("Invalid number")
+
+    return Decimal(text.replace(",", "."))
 
 
 def parse_qty(text: str, unit: str) -> Decimal:
