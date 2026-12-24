@@ -26,8 +26,10 @@ def parse_sold_at(text: str) -> dt.datetime:
 
 
 def business_date_of(ts: dt.datetime) -> dt.date:
-    """The business day of a timestamp: it runs from 04:00 to 03:59:59 next day, Tashkent time."""
-    raise NotImplementedError
+    local_ts = ts.astimezone(TZ)
+    shifted = local_ts - dt.timedelta(hours=4)
+
+    return shifted.date()
 
 
 def parse_decimal(text: str) -> Decimal:
