@@ -40,8 +40,15 @@ def parse_decimal(text: str) -> Decimal:
 
 
 def parse_qty(text: str, unit: str) -> Decimal:
-    """Not 0; a whole number when unit == 'pcs'. Negative = refund."""
-    raise NotImplementedError
+    qty = parse_decimal(text)
+
+    if qty == 0:
+        raise ValueError("Quantity can't be zero")
+
+    if unit == "pcs" and qty != qty.to_integral_value():
+        raise ValueError("Quantity must be a whole number")
+
+    return qty
 
 
 def parse_price(text: str) -> Decimal:
