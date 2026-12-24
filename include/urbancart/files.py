@@ -55,5 +55,16 @@ def expected_stores(landing_dir, business_date: dt.date) -> list[str]:
 
 
 def sales_ready(landing_dir, business_date: dt.date, min_share: float) -> bool:
-    """T2. True when files from at least `min_share` of the expected stores have arrived."""
-    raise NotImplementedError
+    expected = expected_stores(landing_dir, business_date)
+    files = list_sales_files(landing_dir, business_date)
+
+    if not expected:
+        return True
+
+    arrived = 0
+
+    for store_id in expected:
+        if store_id in files:
+            arrived +=1
+
+    return arrived / len(expected) >= min_share
