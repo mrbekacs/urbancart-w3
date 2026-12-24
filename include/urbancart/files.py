@@ -3,11 +3,35 @@ from __future__ import annotations
 
 import datetime as dt
 from pathlib import Path
+import re
 
 
 def list_sales_files(landing_dir, business_date: dt.date) -> dict[str, Path]:
-    """T1. {store_id: path} of the files that count for this business day (DATASET.md §2)."""
-    raise NotImplementedError
+    folder = Path(landing_dir) / "sales" / business_date.isoformat()
+
+    if not folder.is_dir():
+        return {}
+
+    selected = {}
+    versions = {}
+
+    for path in folder.iterdir():
+        if not path.is_file() or path.stat().st_size == 0:
+            continue
+
+        match = re.fullmatch(r"([a-z0-9]+)(?:_v([0-9]+))?\.csv", path.name, re.IGNORECASE)
+
+        if match is None:
+            continue
+
+        store_id = match.group(1).upper()
+        version = int(match.group(2) or 1)
+
+        if store_id not in versions or version > versions[store_id]:
+            versions[store_id] = version
+            selected[store_id] = path
+
+    return selected
 
 
 def expected_stores(landing_dir, business_date: dt.date) -> list[str]:
