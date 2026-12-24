@@ -52,8 +52,12 @@ def parse_qty(text: str, unit: str) -> Decimal:
 
 
 def parse_price(text: str) -> Decimal:
-    """Greater than 0."""
-    raise NotImplementedError
+    price = parse_decimal(text)
+
+    if price <= 0:
+        raise ValueError("Price must be positive")
+
+    return
 
 
 def parse_discount(text: str) -> Decimal:
