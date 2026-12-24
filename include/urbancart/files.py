@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 from pathlib import Path
 import re
+import csv
 
 
 def list_sales_files(landing_dir, business_date: dt.date) -> dict[str, Path]:
@@ -35,8 +36,22 @@ def list_sales_files(landing_dir, business_date: dt.date) -> dict[str, Path]:
 
 
 def expected_stores(landing_dir, business_date: dt.date) -> list[str]:
-    """T2. Sorted ids of the stores that are open on this business day (landing/stores.csv)."""
-    raise NotImplementedError
+    expected = []
+
+    path = Path(landing_dir) / "stores.csv"
+
+    with open(path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+
+        for row in reader:
+            opened = dt.date.fromisoformat(row["opened_on"])
+            closed = row["closed_on"]
+
+            if opened <= business_date:
+                if not closed or business_date < dt.date.fromisoformat(closed):
+                    expected.append(row["store_id"].upper())
+
+    return sorted(expected)
 
 
 def sales_ready(landing_dir, business_date: dt.date, min_share: float) -> bool:
