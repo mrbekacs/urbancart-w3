@@ -27,5 +27,78 @@ def load_catalog(landing_dir) -> dict[str, str]:
 
 
 def read_sales_file(path, business_date: dt.date, catalog: dict[str, str]) -> Batch:
-    """T4. Read one POS file: valid de-duplicated rows, rejects with line numbers (DATASET.md §2)."""
-    raise NotImplementedError
+    path = Path(path)
+    batch = Batch(file_name=path.name)
+    seen = set()
+
+    with path.open(newline="", encoding="utf-8") as f:
+        header = f.readline()
+        f.seek(0) # go back to first line so that DictReader can re-read the header
+
+        delimiter = ";" if ";" in header else ","
+
+        reader = csv.DictReader(f, delimiter=delimiter)
+
+        for line_number, row in enumerate(reader, start=2):
+            batch.rows_read += 1
+
+            try:
+                sold_at = parsing.parse_sold_at(row["sold_at"])
+            except ValueError:
+                batch.rejects.append((line_number, "BAD_TIMESTAMP"))
+                continue
+
+            if parsing.business_date_of(sold_at) != business_date:
+                batch.rejects.append((line_number, "WRONG_DATE"))
+                continue
+
+            sku = row["sku"].replace(" ", "").upper()
+            if sku not in catalog:
+                batch.rejects.append((line_number, "UNKNOWN_SKU"))
+                continue
+
+            try:
+                qty = parsing.parse_qty(row["qty"], catalog[sku])
+            except ValueError:
+                batch.rejects.append((line_number, "BAD_QTY"))
+                continue
+
+            try:
+                unit_price = parsing.parse_price(row["unit_price"])
+            except ValueError:
+                batch.rejects.append((line_number, "BAD_PRICE"))
+                continue
+
+            try:
+                discount = parsing.parse_discount(row["discount"])
+            except ValueError:
+                batch.rejects.append((line_number, "BAD_DISCOUNT"))
+                continue
+
+            receipt_id = row["receipt_id"]
+            line_no = int(row["line_no"])
+
+            key = (receipt_id, line_no)
+
+            if key in seen:
+                batch.duplicates += 1
+                continue
+
+            seen.add(key)
+
+            amount = qty * unit_price * (1 - discount)
+            amount = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+            batch.rows.append({
+                "receipt_id": receipt_id,
+                "line_no": line_no,
+                "sold_at": sold_at,
+                "sku": sku,
+                "qty": qty,
+                "unit_price": unit_price,
+                "discount": discount,
+                "amount": amount,
+                "payment": row["payment"].upper()
+            })
+
+    return batch
