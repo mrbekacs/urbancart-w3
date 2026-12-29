@@ -173,7 +173,7 @@ def build_daily_summary(conn, business_date: dt.date) -> None:
             """, (business_date,))
         conn.commit()
     except Exception:
-        conn.rollack()
+        conn.rollback()
         raise
 
 
