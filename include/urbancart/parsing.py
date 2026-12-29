@@ -33,6 +33,9 @@ def business_date_of(ts: dt.datetime) -> dt.date:
     return shifted.date()
 
 def parse_decimal(text: str) -> Decimal:
+    if not isinstance(text, str):
+        raise ValueError("Invalid number")
+
     if not re.fullmatch(r"-?[0-9]+([.,][0-9]+)?", text):
         raise ValueError("Invalid number")
 
