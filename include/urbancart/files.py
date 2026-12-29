@@ -20,7 +20,7 @@ def list_sales_files(landing_dir, business_date: dt.date) -> dict[str, Path]:
         if not path.is_file() or path.stat().st_size == 0:
             continue
 
-        match = re.fullmatch(r"([a-z0-9]+)(?:_v([0-9]+))?\.csv", path.name, re.IGNORECASE)
+        match = re.fullmatch(r"(s[0-9]+)(?:_v([0-9]+))?\.csv", path.name, re.IGNORECASE)
 
         if match is None:
             continue
